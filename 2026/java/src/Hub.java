@@ -23,7 +23,7 @@ public class Hub {
     public static String getMenu() {
         return """
                 ===============[Main menu]===============
-                Pick a number ranging from 1-4 to pick the day you want
+                Pick a number ranging from 1-5 to pick the day you want
                 Pick 0 to close the app
                 """;
     }
@@ -38,6 +38,7 @@ public class Hub {
             case 2 -> IO.println("\nThis one was done in assembly\nYou can find it in root/assembly\n");
             case 3 -> Day3.main();
             case 4 -> Day4.main();
+            case 5 -> Day5.main();
             default -> IO.println("TBI");
         }
     }
