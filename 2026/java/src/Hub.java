@@ -23,7 +23,7 @@ public class Hub {
     public static String getMenu() {
         return """
                 ===============[Main menu]===============
-                Pick a number ranging from 1-5 to pick the day you want
+                Pick a number ranging from 1-6 to pick the day you want
                 Pick 0 to close the app
                 """;
     }
@@ -39,6 +39,7 @@ public class Hub {
             case 3 -> Day3.main();
             case 4 -> Day4.main();
             case 5 -> Day5.main();
+            case 6 -> Day6.main();
             default -> IO.println("TBI");
         }
     }
