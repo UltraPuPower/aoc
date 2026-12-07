@@ -1,5 +1,7 @@
 package solutions;
 
+import utils.FileIO;
+
 import java.util.*;
 
 public class Day6 {
@@ -8,15 +10,16 @@ public class Day6 {
 
         String fileLocation = "resources/day6_input.txt";
 //        String fileLocation = UserIO.getStringFromUser("\nPlease provide a location for our data");
-        List<String> lines = utils.FileIO.extractData(fileLocation);
+        List<String> lines = FileIO.extractData(fileLocation);
         HashMap<Integer, Set<Integer>> mapping = mapData(lines);
         int middle = findCenterValue(mapping);
-        var square = fillSquare(mapping);
+        int[] coordinates = fillSquareAndNormalize(mapping);
 
         IO.println(String.format("""
                 
                 The middle value of our square is %d
-                """, middle));
+                The coordinates of 2026 are (%d,%d)
+                """, middle, coordinates[0], coordinates[1]));
     }
 
     private static HashMap<Integer, Set<Integer>> mapData(List<String> lines) {
@@ -40,7 +43,7 @@ public class Day6 {
         return mapping;
     }
 
-    private static int[][] fillSquare(HashMap<Integer, Set<Integer>> mapping) {
+    private static int[] fillSquareAndNormalize(HashMap<Integer, Set<Integer>> mapping) {
         double r = Math.sqrt(mapping.size());
         if (r % 1.0 != 0) IO.println("Invalid square: " + r); // Just to be sure you know :)
         int rib = (int) r;
@@ -98,8 +101,14 @@ public class Day6 {
         lights[1][0] = adjacentToLeftCorner.get(1);
 
         // save these for rotations
-        int xOf1;
-        int yOf1;
+        int xOf1 = 0;
+        int yOf1 = 0;
+        int xOf2 = 0;
+        int yOf2 = 0;
+        int xOf3 = 0;
+        int yOf3 = 0;
+        int xOf2026 = 0;
+        int yOf2026 = 0;
 
         for (int x = 2; x < rib; x++) {
             for (int y = 0; y < x; y++) {
@@ -122,36 +131,84 @@ public class Day6 {
 
                 int newValue = neighborsOfLeft.stream().toList().getFirst();
                 if (newValue == 1) {xOf1 = x; yOf1 = y;}
+                if (newValue == 2) {xOf2 = x; yOf2 = y;}
+                if (newValue == 3) {xOf3 = x; yOf3 = y;}
+                if (newValue == 2026) {xOf2026 = x; yOf2026 = y;}
                 lights[y][x] = newValue;
             }
         }
 
         for (int y = 2; y < rib; y++) {
             for (int x = 0; x < y; x++) {
-                int up = lights[x][y - 1];
+                int up = lights[y - 1][x];
                 Set<Integer> neighborsOfUp = new HashSet<>(mapping.get(up));
 
                 if (x == 0) {
-                    int upUp = lights[x][y - 2];
+                    int upUp = lights[y - 2][x];
                     neighborsOfUp.remove(upUp);
-                    int upRight = lights[x + 1][y - 1];
+                    int upRight = lights[y - 1][x + 1];
                     neighborsOfUp.remove(upRight);
                 } else {
-                    int left = lights[x - 1][y];
+                    int left = lights[y][x - 1];
                     Set<Integer> neighborsOfLeft = mapping.get(left);
                     neighborsOfUp.retainAll(neighborsOfLeft);
-                    neighborsOfUp.remove(lights[x - 1][y - 1]);
+                    neighborsOfUp.remove(lights[y - 1][x - 1]);
                 }
 
                 if (neighborsOfUp.size() != 1) IO.println(String.format("Populating went wrong at (%d; %d) with left neighbors of %s", y, x, neighborsOfUp));
 
                 int newValue = neighborsOfUp.stream().toList().getFirst();
                 if (newValue == 1) {xOf1 = x; yOf1 = y;}
+                if (newValue == 2) {xOf2 = x; yOf2 = y;}
+                if (newValue == 3) {xOf3 = x; yOf3 = y;}
+                if (newValue == 2026) {xOf2026 = x; yOf2026 = y;}
                 lights[y][x] = newValue;
             }
         }
 
-        return lights;
+        /*
+        * The light with ID 1 goes at coordinates 47,30.
+        * The light with ID 2 goes at coordinates 29,59.
+        * The light with ID 3 goes at coordinates 56,35.
+        */
+
+        int dX1 = 47 - xOf1;
+        int dY1 = 30 - yOf1;
+
+        int dX2 = 29 - xOf2;
+        int dY2 = 59 - yOf2;
+
+        int dX3 = 56 - xOf3;
+        int dY3 = 35 - yOf3;
+
+        if (dX1 != dX2 || dX2 != dX3) {
+            for (int[] n: lights) {
+                for (int i = 0; i < (rib / 2); i++) {
+                    int t = n[i];
+                    n[i] = n[(rib - 1) - i];
+                    n[(rib - 1) - i] = t;
+                }
+            }
+
+            xOf1 = 40 - xOf1;
+            xOf2026 = 40 - xOf2026;
+        }
+
+        if (dY1 != dY2 || dY2 != dY3) {
+            for (int i = 0; i < (rib / 2); i++) {
+                int[] t = lights[i];
+                lights[i] = lights[(rib - 1) - i];
+                lights[(rib - 1) - i] = t;
+            }
+
+            yOf1 = 40 - yOf1;
+            yOf2026 = 40 - yOf2026;
+        }
+
+        int dX = 47 - xOf1;
+        int dY = 30 - yOf1;
+
+        return new int[]{xOf2026 + dX, yOf2026 + dY};
     }
 
     private static int findCenterValue(HashMap<Integer, Set<Integer>> mapping) {
