@@ -122,7 +122,7 @@ public class Day3 {
             }
         }
 
-        IO.println("Created " + Point.getCounter() + " points");
+//        IO.println("Created " + Point.getCounter() + " points");
 
         return mapping;
     }

@@ -1,6 +1,7 @@
 package solutions;
 
 import utils.FileIO;
+import utils.UserIO;
 
 import java.util.*;
 
@@ -8,8 +9,8 @@ public class Day6 {
 
     public static void main() {
 
-        String fileLocation = "resources/day6_input.txt";
-//        String fileLocation = UserIO.getStringFromUser("\nPlease provide a location for our data");
+//        String fileLocation = "resources/day6_input.txt";
+        String fileLocation = UserIO.getStringFromUser("\nPlease provide a location for our data");
         List<String> lines = FileIO.extractData(fileLocation);
         HashMap<Integer, Set<Integer>> mapping = mapData(lines);
         int middle = findCenterValue(mapping);
