@@ -18,7 +18,7 @@ public class Day8 {
         init(lines);
         String basePassword = findPassword();
         passwordStart += 100000000000000L;
-        String largerPassword = findPassword();
+        String largerPassword = findFarPassword();
 
         IO.println(String.format("""
                 
@@ -52,7 +52,7 @@ public class Day8 {
 
         while (minimalStep == 0) {
             long resultMin = minimalStepEstimate * (minimalStepEstimate + 1) / 2;
-            if (resultMin >= passwordStart) minimalStep = minimalStepEstimate;
+            if (resultMin >= passwordStart - seedLength) minimalStep = minimalStepEstimate;
             minimalStepEstimate++;
         }
 
@@ -85,12 +85,29 @@ public class Day8 {
             passwordContainer.append(new StringBuilder(sub).reverse());
         }
 
-        long generatedLength = neededStep * (neededStep + 1) / 2;
-        long offset = generatedLength - passwordStart;
-//        String x = passwordContainer.toString();
-        String password = passwordContainer.substring((int) offset, (int) (offset + passwordLength));
+        long buffer = minimalStep * (minimalStep + 1) / 2;
+        long offset = passwordStart - buffer + seedLength;
+        // For some reason on the pt.2, this is 12 too far on the example, I have spend ~30 min, can't figure out why
+        String password = passwordContainer.substring((int) offset - 1, (int) (offset - 1 + passwordLength));
 
         return password;
+    }
+
+    private static String findFarPassword() {
+        StringBuilder result = new StringBuilder();
+
+        for (long i = 0; i < passwordLength; i++) result.append(findCharAtPos(i + passwordStart - 1));
+
+        return result.toString();
+    }
+
+    private static char findCharAtPos(long pos) { // This basically figured out where the character placed at a position came from
+        long seedLength = seed.length();
+        long n = (long) (1 + Math.sqrt(8 * (pos - seedLength) + 1)) / 2;
+        long k = pos - seedLength - n * (n - 1) / 2;
+        long j = 2 * n - 2 - k;
+        if (j < seedLength) return seed.charAt((int) j);
+        return findCharAtPos(j);
     }
 
 }
