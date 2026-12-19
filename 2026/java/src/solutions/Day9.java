@@ -3,12 +3,14 @@ package solutions;
 import utils.FileIO;
 import utils.FileLogger;
 
+import java.util.HashMap;
 import java.util.List;
 
 public class Day9 {
 
     private char[][] map;
     private static FileLogger logger;
+    private static final HashMap<Character, Integer> characterCost = new HashMap<>();
 
     public static void main() {
 
@@ -17,10 +19,18 @@ public class Day9 {
         List<String> lines = FileIO.extractData(fileLocation);
         logger = new FileLogger("day9");
 
+        characterCost.put('|', 2);
+        characterCost.put('-', 3);
+        characterCost.put('F', 5);
+        characterCost.put('7', 7);
+        characterCost.put('L', 11);
+        characterCost.put('J', 13);
+
         Day9 instance = init(lines);
         logger.println(instance.toString());
         instance.repairGrid();
         logger.println("\n" + instance);
+        IO.println(instance.calculatePrintingCost());
 
     }
 
@@ -59,26 +69,34 @@ public class Day9 {
         }
     }
 
+    public long calculatePrintingCost() {
+        long cost = 0;
+
+        for (int y = 0; y < map.length; y++) {
+            char[] line = map[y];
+            for (int x = 0; x < line.length; x++) {
+                char currentChar = line[x];
+                if (!characterCost.containsKey(currentChar)) continue;
+                long posMultiplier = y + 1 + 1000L * x;
+                cost += characterCost.get(currentChar) * posMultiplier;
+            }
+        }
+
+        return cost;
+    }
+
     public void repairSpot(int x, int y) {
         if (y >= map.length) return;
+        if (y < 0) return;
         char[] line = map[y];
 
         if (x >= line.length) return;
+        if (x < 0) return;
         if (line[x] != '.') return;
-
-//        boolean[] directions = {true, true, true, true}; // left, up, right, down
-//
-//        if (x == 0 || map[y][x - 1] == '#' || map[y][x - 1] == 'J' || map[y][x - 1] == '7' || map[y][x - 1] == '|')
-//            directions[0] = false;
-//        if (y == 0 || map[y - 1][x] == '#' || map[y - 1][x] == 'J' || map[y - 1][x] == 'L')
-//            directions[1] = false;
-//        if (x == line.length - 1 || map[y][x + 1] == '#' || map[y][x + 1] == 'F' || map[y][x + 1] == 'L' || map[y][x + 1] == '|')
-//            directions[2] = false;
-//        if (y == map.length - 1 || map[y + 1][x] == '#' || map[y + 1][x] == 'F' || map[y + 1][x] == '7')
-//            directions[3] = false;
 
         // False means not possible to connect, null means possible, true means forced
         Boolean[] directions = {true, true, true, true}; // left, up, right, down
+
         if (x == 0) directions[0] = false;
         else {
             char left = line[x - 1];
@@ -135,75 +153,38 @@ public class Day9 {
 
         if (trueCount == 2) {
             if (Boolean.TRUE.equals(directions[0])) {
-                if (Boolean.TRUE.equals(directions[1])) {
-                    line[x] = 'J';
-                    repairSpot(x - 1, y);
-                    repairSpot(x, y - 1);
-                }
-                if (Boolean.TRUE.equals(directions[2])) {
-                    line[x] = '-';
-                    repairSpot(x - 1, y);
-                    repairSpot(x + 1, y);
-                }
-                if (Boolean.TRUE.equals(directions[3])) {
-                    line[x] = '7';
-                    repairSpot(x - 1, y);
-                    repairSpot(x, y + 1);
-                }
+                if (Boolean.TRUE.equals(directions[1])) line[x] = 'J';
+                else
+                if (Boolean.TRUE.equals(directions[2])) line[x] = '-';
+                else
+                if (Boolean.TRUE.equals(directions[3])) line[x] = '7';
             } else if (Boolean.TRUE.equals(directions[1])) {
-                if (Boolean.TRUE.equals(directions[2])) {
-                    line[x] = 'L';
-                    repairSpot(x + 1, y);
-                    repairSpot(x, y - 1);
-                }
-                if (Boolean.TRUE.equals(directions[3])) {
-                    line[x] = '|';
-                    repairSpot(x, y - 1);
-                    repairSpot(x, y + 1);
-                }
+                if (Boolean.TRUE.equals(directions[2])) line[x] = 'L';
+                else
+                if (Boolean.TRUE.equals(directions[3])) line[x] = '|';
             } else if (Boolean.TRUE.equals(directions[2])) {
-                if (Boolean.TRUE.equals(directions[3])) {
-                    line[x] = 'F';
-                    repairSpot(x + 1, y);
-                    repairSpot(x, y + 1);
-                }
+                if (Boolean.TRUE.equals(directions[3])) line[x] = 'F';
             }
         } else if (falseCount == 2) {
-            if (Boolean.TRUE.equals(directions[0]) || directions[0] == null) {
-                if (Boolean.TRUE.equals(directions[1]) || directions[1] == null) {
-                    line[x] = 'J';
-                    repairSpot(x - 1, y);
-                    repairSpot(x, y - 1);
-                }
-                if (Boolean.TRUE.equals(directions[2]) || directions[2] == null) {
-                    line[x] = '-';
-                    repairSpot(x - 1, y);
-                    repairSpot(x + 1, y);
-                }
-                if (Boolean.TRUE.equals(directions[3]) || directions[3] == null) {
-                    line[x] = '7';
-                    repairSpot(x - 1, y);
-                    repairSpot(x, y + 1);
-                }
-            } else if (Boolean.TRUE.equals(directions[1]) || directions[1] == null) {
-                if (Boolean.TRUE.equals(directions[2]) || directions[2] == null) {
-                    line[x] = 'L';
-                    repairSpot(x + 1, y);
-                    repairSpot(x, y - 1);
-                }
-                if (Boolean.TRUE.equals(directions[3]) || directions[3] == null) {
-                    line[x] = '|';
-                    repairSpot(x, y - 1);
-                    repairSpot(x, y + 1);
-                }
-            } else if (Boolean.TRUE.equals(directions[2]) || directions[2] == null) {
-                if (Boolean.TRUE.equals(directions[3]) || directions[3] == null) {
-                    line[x] = 'F';
-                    repairSpot(x + 1, y);
-                    repairSpot(x, y + 1);
-                }
+            if (!Boolean.FALSE.equals(directions[0])) {
+                if (!Boolean.FALSE.equals(directions[1])) line[x] = 'J';
+                else
+                if (!Boolean.FALSE.equals(directions[2])) line[x] = '-';
+                else
+                if (!Boolean.FALSE.equals(directions[3])) line[x] = '7';
+            } else if (!Boolean.FALSE.equals(directions[1])) {
+                if (!Boolean.FALSE.equals(directions[2])) line[x] = 'L';
+                else
+                if (!Boolean.FALSE.equals(directions[3])) line[x] = '|';
+            } else if (!Boolean.FALSE.equals(directions[2])) {
+                if (!Boolean.FALSE.equals(directions[3])) line[x] = 'F';
             }
-        }
+        } else return;
+
+        repairSpot(x - 1, y);
+        repairSpot(x, y - 1);
+        repairSpot(x + 1, y);
+        repairSpot(x, y + 1);
     }
 
     @Override
