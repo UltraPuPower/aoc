@@ -64,7 +64,7 @@ public class Day9 {
         for (int y = 0; y < map.length; y++) {
             char[] line = map[y];
             for (int x = 0; x < line.length; x++) {
-                repairSpot(x, y);
+                if(Boolean.FALSE.equals(repairSpot(x, y, true))) IO.println("Problematic frame during repair");
             }
         }
     }
@@ -85,74 +85,39 @@ public class Day9 {
         return cost;
     }
 
-    public void repairSpot(int x, int y) {
-        if (y >= map.length) return;
-        if (y < 0) return;
+    /**
+     * @param x X coordinate of our tile location
+     * @param y Y coordinate of our tile location
+     * @param log Whether to log erroneous connections. Good during repair, bad during filling
+     * @return True for a successful change, null for no change, and false for a contradiction
+     */
+    public Boolean repairSpot(int x, int y, boolean log) {
+        if (y >= map.length) return null;
+        if (y < 0) return null;
         char[] line = map[y];
 
-        if (x >= line.length) return;
-        if (x < 0) return;
-        if (line[x] != '.') return;
+        if (x >= line.length) return null;
+        if (x < 0) return null;
+        if (line[x] != '.') return null;
 
         // False means not possible to connect, null means possible, true means forced
-        Boolean[] directions = {true, true, true, true}; // left, up, right, down
+        Boolean[] directions = evaluateTilePosition(x, y);
+        int[] counts = validateTilePosition(directions);
 
-        if (x == 0) directions[0] = false;
-        else {
-            char left = line[x - 1];
-            if (left == '#') directions[0] = false;
-            if (left == 'J') directions[0] = false;
-            if (left == '7') directions[0] = false;
-            if (left == '|') directions[0] = false;
-            if (left == '.') directions[0] = null;
-        }
+        int falseCount = counts[0];
+        int trueCount = counts[1];
 
-        if (y == 0) directions[1] = false;
-        else {
-            char up = map[y - 1][x];
-            if (up == '#') directions[1] = false;
-            if (up == 'J') directions[1] = false;
-            if (up == 'L') directions[1] = false;
-            if (up == '-') directions[1] = false;
-            if (up == '.') directions[1] = null;
-        }
-
-        if (x == line.length - 1) directions[2] = false;
-        else {
-            char right = line[x + 1];
-            if (right == '#') directions[2] = false;
-            if (right == 'F') directions[2] = false;
-            if (right == 'L') directions[2] = false;
-            if (right == '|') directions[2] = false;
-            if (right == '.') directions[2] = null;
-        }
-
-        if (y == map.length - 1) directions[3] = false;
-        else {
-            char below = map[y + 1][x];
-            if (below == '#') directions[3] = false;
-            if (below == 'F') directions[3] = false;
-            if (below == '7') directions[3] = false;
-            if (below == '-') directions[3] = false;
-            if (below == '.') directions[3] = null;
-        }
-
-
-        int falseCount = 0;
-        int trueCount = 0;
-        for (Boolean p : directions)
-            if (Boolean.FALSE.equals(p)) falseCount++; else if (Boolean.TRUE.equals(p)) trueCount++;
         if (falseCount > 2) {
-            logger.println(String.format("[ERROR] Dead connection found at (%d, %d)", x + 1, y + 1));
-            return;
+            if (log) IO.println(String.format("[ERROR] Dead connection found at (%d, %d)", x + 1, y + 1));
+            return false;
         }
         if (trueCount > 2) {
-            logger.println(String.format("[ERROR] Overblown connection found at (%d, %d)", x + 1, y + 1));
-            return;
+            if (log) IO.println(String.format("[ERROR] Overblown connection found at (%d, %d)", x + 1, y + 1));
+            return false;
         }
 
         if (trueCount == 2) {
-            if (Boolean.TRUE.equals(directions[0])) {
+            if (Boolean.TRUE.equals(directions[0])) { // Only TRUE
                 if (Boolean.TRUE.equals(directions[1])) line[x] = 'J';
                 else
                 if (Boolean.TRUE.equals(directions[2])) line[x] = '-';
@@ -166,7 +131,7 @@ public class Day9 {
                 if (Boolean.TRUE.equals(directions[3])) line[x] = 'F';
             }
         } else if (falseCount == 2) {
-            if (!Boolean.FALSE.equals(directions[0])) {
+            if (!Boolean.FALSE.equals(directions[0])) { // TRUE and null
                 if (!Boolean.FALSE.equals(directions[1])) line[x] = 'J';
                 else
                 if (!Boolean.FALSE.equals(directions[2])) line[x] = '-';
@@ -179,12 +144,77 @@ public class Day9 {
             } else if (!Boolean.FALSE.equals(directions[2])) {
                 if (!Boolean.FALSE.equals(directions[3])) line[x] = 'F';
             }
-        } else return;
+        } else return null;
 
-        repairSpot(x - 1, y);
-        repairSpot(x, y - 1);
-        repairSpot(x + 1, y);
-        repairSpot(x, y + 1);
+        if(Boolean.FALSE.equals(repairSpot(x - 1, y, log)) | Boolean.FALSE.equals(repairSpot(x, y - 1, log)) |
+                Boolean.FALSE.equals(repairSpot(x + 1, y, log)) | Boolean.FALSE.equals(repairSpot(x, y + 1, log))) {
+            line[x] = '.';
+            if (log) IO.println("Undoing action");
+            return false;
+        }
+
+        return true;
+    }
+
+    public Boolean[] evaluateTilePosition(int x, int y) {
+        char[] line = map[y];
+
+        // False means not possible to connect, null means possible, true means forced
+        Boolean[] directions = {true, true, true, true}; // left, up, right, down
+
+        if (x == 0) directions[0] = false;
+        else {
+            char left = line[x - 1];
+            if (left == '#') directions[0] = false;
+            else if (left == 'J') directions[0] = false;
+            else if (left == '7') directions[0] = false;
+            else if (left == '|') directions[0] = false;
+            else if (left == '.') directions[0] = null;
+        }
+
+        if (y == 0) directions[1] = false;
+        else {
+            char up = map[y - 1][x];
+            if (up == '#') directions[1] = false;
+            else if (up == 'J') directions[1] = false;
+            else if (up == 'L') directions[1] = false;
+            else if (up == '-') directions[1] = false;
+            else if (up == '.') directions[1] = null;
+        }
+
+        if (x == line.length - 1) directions[2] = false;
+        else {
+            char right = line[x + 1];
+            if (right == '#') directions[2] = false;
+            else if (right == 'F') directions[2] = false;
+            else if (right == 'L') directions[2] = false;
+            else if (right == '|') directions[2] = false;
+            else if (right == '.') directions[2] = null;
+        }
+
+        if (y == map.length - 1) directions[3] = false;
+        else {
+            char below = map[y + 1][x];
+            if (below == '#') directions[3] = false;
+            else if (below == 'F') directions[3] = false;
+            else if (below == '7') directions[3] = false;
+            else if (below == '-') directions[3] = false;
+            else if (below == '.') directions[3] = null;
+        }
+
+        return directions;
+    }
+
+    public int[] validateTilePosition(Boolean[] directions) {
+        int falseCount = 0;
+        int trueCount = 0;
+
+        for (Boolean p : directions) {
+            if (Boolean.FALSE.equals(p)) falseCount++;
+            else if (Boolean.TRUE.equals(p)) trueCount++;
+        }
+
+        return new int[]{falseCount, trueCount};
     }
 
     @Override
